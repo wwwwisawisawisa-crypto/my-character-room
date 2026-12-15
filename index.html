@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6eaf2">
+<title>My Character Room</title>
+<style>
+:root{--pink:#d58ab4;--ink:#453746;--muted:#887b89;--paper:#fffafd;--line:#eadde7}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f8edf4,#f4f0fb);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+.app{max-width:560px;margin:auto;min-height:100dvh;padding:env(safe-area-inset-top) 14px calc(18px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 12px}h1{font-size:19px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+button,.btn{border:0;border-radius:14px;padding:11px 14px;background:#f0e3ed;color:var(--ink);font-weight:650;font-size:13px;cursor:pointer}button.primary{background:var(--pink);color:white}button:active{transform:scale(.98)}
+.panel{background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 8px 28px #65405b0c}
+.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.pill{font-size:11px;background:#f7e9f2;padding:6px 10px;border-radius:99px;color:#9b5e85}
+.stage{position:relative;background:linear-gradient(#f9f0f7,#f0eaf8);border-radius:18px;min-height:330px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#portrait{width:100%;height:390px;object-fit:contain;display:none;touch-action:manipulation}
+.placeholder{text-align:center;color:#9a8b9b;padding:34px;font-size:14px;line-height:1.8}
+.bubble{margin:12px 0 14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 15px;min-height:54px;font-size:14px;line-height:1.6}
+.zoneRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.zoneRow button{padding:13px 6px}
+.affrow{display:flex;justify-content:space-between;font-size:12px;margin:16px 2px 7px}.track{height:9px;background:#f0e5ee;border-radius:99px;overflow:hidden}.fill{height:100%;background:var(--pink);width:0;transition:width .25s}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+h2{font-size:16px;margin:4px 0 12px}.muted{font-size:12px;color:var(--muted);line-height:1.6}
+input,textarea,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;font:inherit;color:var(--ink);margin:5px 0 10px}
+textarea{min-height:65px;resize:vertical}.field{font-size:12px;font-weight:700;margin-top:9px;display:block}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.hidden{display:none!important}
+.charlist{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}.charlist button{white-space:nowrap}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+.preview{width:70px;height:90px;object-fit:contain;background:#f8f0f6;border-radius:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#453746;color:white;padding:10px 16px;border-radius:99px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>My Character Room</h1><div class="sub">あなたとキャラクターの小さな部屋</div></div><button id="manageBtn">管理 ⚙</button></header>
+<section class="panel">
+ <div class="topline"><div><strong id="charName">キャラクター</strong><div class="sub" id="stageName">まだ登録されていません</div></div><span class="pill" id="affBadge">好感度 --</span></div>
+ <div class="charlist" id="charList"></div>
+ <div class="stage" id="stage">
+  <img id="portrait" alt="キャラクターの立ち絵">
+  <div class="placeholder" id="placeholder">ここにお気に入りのイラストを登録してね。<br>「管理」からキャラクターを追加できます。</div>
+ </div>
+ <div class="bubble" id="bubble">こんにちは！まずはキャラクターを登録してみましょう。</div>
+ <div class="zoneRow"><button data-zone="head">♡ 頭をなでる</button><button data-zone="face">✦ 顔にタッチ</button><button data-zone="body">♡ 身体にタッチ</button></div>
+ <div class="affrow"><span>好感度</span><strong id="affText">0 / 100</strong></div>
+ <div class="track"><div class="fill" id="affFill"></div></div>
+ <div class="actions"><button id="minusBtn">好感度 −5</button><button id="plusBtn" class="primary">好感度 ＋5</button></div>
+</section>
+<section class="panel hidden" id="manage" style="margin-top:12px">
+ <h2>キャラクター管理</h2>
+ <label class="field">キャラクター名<input id="nameInput" placeholder="例：ミオ"></label>
+ <label class="field">通常立ち絵（必須）<input id="baseImage" type="file" accept="image/*"></label>
+ <label class="field">好感度が高いときの立ち絵（任意）<input id="closeImage" type="file" accept="image/*"></label>
+ <label class="field">笑顔の表情差分（任意）<input id="smileImage" type="file" accept="image/*"></label>
+ <label class="field">照れ顔の表情差分（任意）<input id="shyImage" type="file" accept="image/*"></label>
+ <label class="field">性格・プロフィール<textarea id="profileInput" placeholder="明るくて少し照れ屋、など"></textarea></label>
+ <button class="primary" id="saveChar">キャラクターを保存</button>
+ <hr>
+ <h2>好感度ごとのセリフ</h2>
+ <p class="muted">現在選択中のキャラクターに設定します。空欄なら初期セリフを使います。</p>
+ <label class="field">親密度 0〜40<input id="lowLine" placeholder="まだ少し緊張するね。"></label>
+ <label class="field">親密度 41〜79<input id="midLine" placeholder="一緒にいると楽しいな。"></label>
+ <label class="field">親密度 80〜100<input id="highLine" placeholder="あなたといると落ち着くよ。"></label>
+ <button id="saveLines">セリフを保存</button>
+ <hr>
+ <h2>データのバックアップ</h2>
+ <p class="muted">画像も含めてJSONファイルに保存できます。機種変更やブラウザのデータ消去前に書き出してね。</p>
+ <div class="actions"><button id="exportBtn">バックアップを書き出す</button><label class="btn">復元する<input id="importFile" type="file" accept="application/json" hidden></label></div>
+ <hr>
+ <div class="actions"><button id="deleteChar">このキャラクターを削除</button><button id="closeManage">閉じる</button></div>
+</section>
+<p class="muted" style="text-align:center;margin:14px 8px">データはこのブラウザ内に保存されます。Safariの履歴・Webサイトデータを消すと消える場合があります。</p>
+</div><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let data={chars:[],selected:null};
+const stage=(v)=>v>=80?'特別':v>=60?'親密':v>=40?'友好':v>=20?'顔見知り':'初対面';
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function persist(){try{localStorage.setItem('mcr_data',JSON.stringify(data))}catch(e){toast('保存容量がいっぱいかも。画像サイズを小さくしてね。')}}
+function current(){return data.chars.find(c=>c.id===data.selected)}
+function lineFor(c){let a=c.affinity||0;if(a>=80)return c.lines?.high||'あなたといると、なんだか安心するな。';if(a>=41)return c.lines?.mid||'一緒にいると楽しいね。';return c.lines?.low||'まだ少し緊張するね。'}
+function render(){
+ const c=current();$('charList').innerHTML='';
+ data.chars.forEach(x=>{let b=document.createElement('button');b.textContent=(x.id===data.selected?'● ':'')+x.name;b.onclick=()=>{data.selected=x.id;persist();render()};$('charList').append(b)});
+ if(!c){$('charName').textContent='キャラクター';$('stageName').textContent='未登録';$('affBadge').textContent='好感度 --';$('affText').textContent='0 / 100';$('affFill').style.width='0%';$('portrait').style.display='none';$('placeholder').style.display='block';$('bubble').textContent='管理からキャラクターとイラストを登録してね。';return}
+ $('charName').textContent=c.name;$('stageName').textContent=stage(c.affinity);$('affBadge').textContent='好感度 '+c.affinity;$('affText').textContent=c.affinity+' / 100';$('affFill').style.width=c.affinity+'%';
+ const src=(c.affinity>=60&&c.close)?c.close:c.base;
+ $('portrait').src=src;$('portrait').style.display='block';$('placeholder').style.display='none';
+ $('bubble').textContent=lineFor(c);
+ $('lowLine').value=c.lines?.low||'';$('midLine').value=c.lines?.mid||'';$('highLine').value=c.lines?.high||'';
+}
+function imageData(file){return new Promise((res,rej)=>{if(!file)return res(null);let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+$('manageBtn').onclick=()=>{$('manage').classList.toggle('hidden');};
+$('closeManage').onclick=()=>$('manage').classList.add('hidden');
+$('saveChar').onclick=async()=>{
+ let name=$('nameInput').value.trim(),base=$('baseImage').files[0];if(!name){toast('キャラクター名を入力してね');return}
+ let c=current(),base64=await imageData(base),close=await imageData($('closeImage').files[0]),smile=await imageData($('smileImage').files[0]),shy=await imageData($('shyImage').files[0]);
+ if(!c&&!base64){toast('通常立ち絵を選んでね');return}
+ if(c){c.name=name;if(base64)c.base=base64;if(close)c.close=close;if(smile)c.smile=smile;if(shy)c.shy=shy;c.profile=$('profileInput').value}
+ else{c={id:Date.now().toString(),name,base:base64,close,smile,shy,profile:$('profileInput').value,affinity:0,lines:{}};data.chars.push(c);data.selected=c.id}
+ persist();render();toast('保存したよ！');['baseImage','closeImage','smileImage','shyImage'].forEach(id=>$(id).value='');
+};
+document.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>{let c=current();if(!c){toast('先にキャラクターを登録してね');return}
+ let z=b.dataset.zone,a=c.affinity||0;
+ let dict={head:a>=80?'えへへ、もう少し撫でて？':a>=40?'ふふ、くすぐったいよ。':'わっ、びっくりした！',face:a>=80?'そんなに見つめられると照れちゃう。':a>=40?'顔に何かついてる？':'ち、近いよ！',body:a>=80?'あなたなら……少しだけね。':a>=40?'そこはちょっと驚くかな。':'そこは触らないでね。'};
+ $('bubble').textContent=dict[z];let img=z==='face'?(c.shy||c.smile):z==='head'?c.smile:null;if(img){$('portrait').src=img;setTimeout(()=>{if(current()?.id===c.id)$('portrait').src=(c.affinity>=60&&c.close)?c.close:c.base},1800)}
+});
+function change(n){let c=current();if(!c)return toast('先にキャラクターを登録してね');c.affinity=Math.max(0,Math.min(100,(c.affinity||0)+n));persist();render()}
+$('plusBtn').onclick=()=>change(5);$('minusBtn').onclick=()=>change(-5);
+$('saveLines').onclick=()=>{let c=current();if(!c)return toast('キャラクターを登録してね');c.lines={low:$('lowLine').value,mid:$('midLine').value,high:$('highLine').value};persist();render();toast('セリフを保存したよ！')};
+$('deleteChar').onclick=()=>{let c=current();if(!c)return;if(!confirm(c.name+'を削除しますか？'))return;data.chars=data.chars.filter(x=>x.id!==c.id);data.selected=data.chars[0]?.id||null;persist();render();toast('削除しました')};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-character-room-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.chars))throw 0;data=d;persist();render();toast('復元しました')}catch(_){toast('バックアップファイルを読み込めませんでした')}e.target.value=''};
+try{let saved=localStorage.getItem('mcr_data');if(saved)data=JSON.parse(saved)}catch(e){}
+if(data.chars.length&&!data.selected)data.selected=data.chars[0].id;
+render();
+</script>
+</body></html>
